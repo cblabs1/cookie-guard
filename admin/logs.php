@@ -3,7 +3,7 @@
  * Consent Logs Admin Page
  *
  * @package Cookie_Guard
- * @since 1.0.0
+ * @since 1.0.7
  */
 
 // Exit if accessed directly.
@@ -17,67 +17,68 @@ if ( ! current_user_can( 'manage_options' ) ) {
 }
 
 global $wpdb;
-$table_name = $wpdb->prefix . 'cookie_guard_consent_logs';
+$cg_table_name = $wpdb->prefix . 'cookie_guard_consent_logs';
 
 // Check if table exists using $wpdb->prepare().
-$table_exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_name ) ) === $table_name; // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+$cg_table_exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $cg_table_name ) ) === $cg_table_name; // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
-if ( $table_exists ) {
-	// Pagination.
-	$per_page = 20;
-	$current_page = isset( $_GET['paged'] ) ? max( 1, intval( $_GET['paged'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-	$offset = ( $current_page - 1 ) * $per_page;
+if ( $cg_table_exists ) {
+	// Pagination - phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Local template variables.
+	$cg_per_page = 20;
+	$cg_current_page = isset( $_GET['paged'] ) ? max( 1, intval( $_GET['paged'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$cg_offset = ( $cg_current_page - 1 ) * $cg_per_page;
 
-	// Get total count.
-	$total_items = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . $table_name ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
+	// Get total count - Use %i for table name (WordPress 6.2+).
+	$cg_total_items = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $cg_table_name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
-	$total_pages = ceil( $total_items / $per_page );
+	$cg_total_pages = ceil( $cg_total_items / $cg_per_page );
 
-	// Get logs using $wpdb->prepare().
-	$logs = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	// Get logs using $wpdb->prepare() with %i for table name.
+	$cg_logs = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$wpdb->prepare(
-			'SELECT * FROM ' . $table_name . ' ORDER BY timestamp DESC LIMIT %d OFFSET %d', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-			$per_page,
-			$offset
+			'SELECT * FROM %i ORDER BY timestamp DESC LIMIT %d OFFSET %d',
+			$cg_table_name,
+			$cg_per_page,
+			$cg_offset
 		)
 	);
 
-	$total_consents = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . $table_name ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
-	$accepted = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . $table_name . " WHERE consent_status = %s", 'accepted' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
-	$rejected = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . $table_name . " WHERE consent_status = %s", 'rejected' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
+	$cg_total_consents = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $cg_table_name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$cg_accepted = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE consent_status = %s', $cg_table_name, 'accepted' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$cg_rejected = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE consent_status = %s', $cg_table_name, 'rejected' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 } else {
 	// Table doesn't exist yet
-	$total_items = 0;
-	$total_pages = 0;
-	$logs = array();
+	$cg_total_items = 0;
+	$cg_total_pages = 0;
+	$cg_logs = array();
 }
 
 // Export functionality.
 if ( isset( $_GET['export'] ) && check_admin_referer( 'cookie_guard_export' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-	$all_logs = $wpdb->get_results( 'SELECT * FROM ' . $table_name . ' ORDER BY timestamp DESC' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
+	$cg_all_logs = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i ORDER BY timestamp DESC', $cg_table_name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 	header( 'Content-Type: text/csv' );
 	header( 'Content-Disposition: attachment; filename="cookie-consent-logs-' . gmdate( 'Y-m-d' ) . '.csv"' );
 
-	$output = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
-	fputcsv( $output, array( 'ID', 'User ID', 'IP Address', 'Consent Status', 'Preferences', 'Timestamp' ) );
+	$cg_output = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+	fputcsv( $cg_output, array( 'ID', 'User ID', 'IP Address', 'Consent Status', 'Preferences', 'Timestamp' ) );
 
-	foreach ( $all_logs as $log ) {
+	foreach ( $cg_all_logs as $cg_log ) {
 		fputcsv(
-			$output,
+			$cg_output,
 			array(
-				$log->id,
-				$log->user_id,
-				$log->ip_address,
-				$log->consent_status,
-				$log->preferences,
-				$log->timestamp,
+				$cg_log->id,
+				$cg_log->user_id,
+				$cg_log->ip_address,
+				$cg_log->consent_status,
+				$cg_log->preferences,
+				$cg_log->timestamp,
 			)
 		);
 	}
 
-	fclose( $output ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+	fclose( $cg_output ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 	exit;
 }
 ?>
@@ -97,7 +98,7 @@ if ( isset( $_GET['export'] ) && check_admin_referer( 'cookie_guard_export' ) ) 
 				</svg>
 			</div>
 			<div class="cookie-guard-stat-content">
-				<div class="cookie-guard-stat-value"><?php echo esc_html( number_format_i18n( $total_consents ) ); ?></div>
+				<div class="cookie-guard-stat-value"><?php echo esc_html( number_format_i18n( $cg_total_consents ) ); ?></div>
 				<div class="cookie-guard-stat-label"><?php esc_html_e( 'Total Consents', 'cookie-guard' ); ?></div>
 			</div>
 		</div>
@@ -109,7 +110,7 @@ if ( isset( $_GET['export'] ) && check_admin_referer( 'cookie_guard_export' ) ) 
 				</svg>
 			</div>
 			<div class="cookie-guard-stat-content">
-				<div class="cookie-guard-stat-value"><?php echo esc_html( number_format_i18n( $accepted ) ); ?></div>
+				<div class="cookie-guard-stat-value"><?php echo esc_html( number_format_i18n( $cg_accepted ) ); ?></div>
 				<div class="cookie-guard-stat-label"><?php esc_html_e( 'Accepted', 'cookie-guard' ); ?></div>
 			</div>
 		</div>
@@ -122,7 +123,7 @@ if ( isset( $_GET['export'] ) && check_admin_referer( 'cookie_guard_export' ) ) 
 				</svg>
 			</div>
 			<div class="cookie-guard-stat-content">
-				<div class="cookie-guard-stat-value"><?php echo esc_html( number_format_i18n( $rejected ) ); ?></div>
+				<div class="cookie-guard-stat-value"><?php echo esc_html( number_format_i18n( $cg_rejected ) ); ?></div>
 				<div class="cookie-guard-stat-label"><?php esc_html_e( 'Rejected', 'cookie-guard' ); ?></div>
 			</div>
 		</div>
@@ -137,8 +138,8 @@ if ( isset( $_GET['export'] ) && check_admin_referer( 'cookie_guard_export' ) ) 
 			<div class="cookie-guard-stat-content">
 				<div class="cookie-guard-stat-value">
 					<?php
-					$rate = $total_consents > 0 ? round( ( $accepted / $total_consents ) * 100 ) : 0;
-					echo esc_html( $rate . '%' );
+					$cg_rate = $cg_total_consents > 0 ? round( ( $cg_accepted / $cg_total_consents ) * 100 ) : 0;
+					echo esc_html( $cg_rate . '%' );
 					?>
 				</div>
 				<div class="cookie-guard-stat-label"><?php esc_html_e( 'Acceptance Rate', 'cookie-guard' ); ?></div>
@@ -160,54 +161,54 @@ if ( isset( $_GET['export'] ) && check_admin_referer( 'cookie_guard_export' ) ) 
 			</tr>
 		</thead>
 		<tbody>
-			<?php if ( empty( $logs ) ) : ?>
+			<?php if ( empty( $cg_logs ) ) : ?>
 				<tr>
 					<td colspan="6" style="text-align: center; padding: 20px;">
 						<?php esc_html_e( 'No consent logs found.', 'cookie-guard' ); ?>
 					</td>
 				</tr>
 			<?php else : ?>
-				<?php foreach ( $logs as $log ) : ?>
+				<?php foreach ( $cg_logs as $cg_log ) : ?>
 					<tr>
-						<td><?php echo esc_html( $log->id ); ?></td>
+						<td><?php echo esc_html( $cg_log->id ); ?></td>
 						<td>
 							<?php
-							if ( $log->user_id ) {
-								$user = get_userdata( $log->user_id );
-								echo esc_html( $user ? $user->display_name : 'Unknown' );
+							if ( $cg_log->user_id ) {
+								$cg_user = get_userdata( $cg_log->user_id );
+								echo esc_html( $cg_user ? $cg_user->display_name : 'Unknown' );
 							} else {
 								esc_html_e( 'Guest', 'cookie-guard' );
 							}
 							?>
 						</td>
-						<td><?php echo esc_html( $log->ip_address ); ?></td>
+						<td><?php echo esc_html( $cg_log->ip_address ); ?></td>
 						<td>
-							<span class="cookie-guard-status cookie-guard-status-<?php echo esc_attr( $log->consent_status ); ?>">
-								<?php echo esc_html( ucfirst( $log->consent_status ) ); ?>
+							<span class="cookie-guard-status cookie-guard-status-<?php echo esc_attr( $cg_log->consent_status ); ?>">
+								<?php echo esc_html( ucfirst( $cg_log->consent_status ) ); ?>
 							</span>
 						</td>
 						<td>
 							<?php
-							$preferences = json_decode( $log->preferences, true );
-							if ( $preferences ) {
-								$active = array();
-								foreach ( $preferences as $key => $value ) {
-									if ( $value ) {
-										$active[] = ucfirst( $key );
+							$cg_preferences = json_decode( $cg_log->preferences, true );
+							if ( $cg_preferences ) {
+								$cg_active = array();
+								foreach ( $cg_preferences as $cg_key => $cg_value ) {
+									if ( $cg_value ) {
+										$cg_active[] = ucfirst( $cg_key );
 									}
 								}
-								echo esc_html( implode( ', ', $active ) );
+								echo esc_html( implode( ', ', $cg_active ) );
 							}
 							?>
 						</td>
-						<td><?php echo esc_html( $log->timestamp ); ?></td>
+						<td><?php echo esc_html( $cg_log->timestamp ); ?></td>
 					</tr>
 				<?php endforeach; ?>
 			<?php endif; ?>
 		</tbody>
 	</table>
 
-	<?php if ( $total_pages > 1 ) : ?>
+	<?php if ( $cg_total_pages > 1 ) : ?>
 		<div class="tablenav">
 			<div class="tablenav-pages">
 				<?php
@@ -218,8 +219,8 @@ if ( isset( $_GET['export'] ) && check_admin_referer( 'cookie_guard_export' ) ) 
 							'format'    => '',
 							'prev_text' => __( '&laquo;', 'cookie-guard' ),
 							'next_text' => __( '&raquo;', 'cookie-guard' ),
-							'total'     => $total_pages,
-							'current'   => $current_page,
+							'total'     => $cg_total_pages,
+							'current'   => $cg_current_page,
 						)
 					)
 				);

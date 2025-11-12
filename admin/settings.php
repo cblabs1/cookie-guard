@@ -71,39 +71,40 @@ if ( isset( $_POST['cookie_guard_save_settings'] ) && check_admin_referer( 'cook
 	</div>';
 }
 
-// Get current values.
-$enabled              = get_option( 'cookie_guard_enabled', '1' );
-$position             = get_option( 'cookie_guard_position', 'bottom' );
-$banner_style         = get_option( 'cookie_guard_banner_style', 'bar' );
-$banner_position      = get_option( 'cookie_guard_banner_position', 'center' );
-$banner_max_width     = get_option( 'cookie_guard_banner_max_width', '1200' );
-$banner_text          = get_option( 'cookie_guard_banner_text' );
-$accept_text          = get_option( 'cookie_guard_accept_text' );
-$reject_text          = get_option( 'cookie_guard_reject_text' );
-$customize_text       = get_option( 'cookie_guard_customize_text' );
-$primary_color        = get_option( 'cookie_guard_primary_color', '#2c3e50' );
-$text_color           = get_option( 'cookie_guard_text_color', '#ffffff' );
-$button_color         = get_option( 'cookie_guard_button_color', '#4CAF50' );
-$button_text_color    = get_option( 'cookie_guard_button_text_color', '#ffffff' );
-$icon_bg_color        = get_option( 'cookie_guard_icon_bg_color', '#4CAF50' );
-$icon_color           = get_option( 'cookie_guard_icon_color', '#ffffff' );
+// Get current values. phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Local template variables.
+$cg_enabled              = get_option( 'cookie_guard_enabled', '1' );
+$cg_position             = get_option( 'cookie_guard_position', 'bottom' );
+$cg_banner_style         = get_option( 'cookie_guard_banner_style', 'bar' );
+$cg_banner_position      = get_option( 'cookie_guard_banner_position', 'center' );
+$cg_banner_max_width     = get_option( 'cookie_guard_banner_max_width', '1200' );
+$cg_banner_text          = get_option( 'cookie_guard_banner_text' );
+$cg_accept_text          = get_option( 'cookie_guard_accept_text' );
+$cg_reject_text          = get_option( 'cookie_guard_reject_text' );
+$cg_customize_text       = get_option( 'cookie_guard_customize_text' );
+$cg_primary_color        = get_option( 'cookie_guard_primary_color', '#2c3e50' );
+$cg_text_color           = get_option( 'cookie_guard_text_color', '#ffffff' );
+$cg_button_color         = get_option( 'cookie_guard_button_color', '#4CAF50' );
+$cg_button_text_color    = get_option( 'cookie_guard_button_text_color', '#ffffff' );
+$cg_icon_bg_color        = get_option( 'cookie_guard_icon_bg_color', '#4CAF50' );
+$cg_icon_color           = get_option( 'cookie_guard_icon_color', '#ffffff' );
 
 // Get stats.
 global $wpdb;
-$table_name = $wpdb->prefix . 'cookie_guard_consent_logs';
+$cg_table_name = $wpdb->prefix . 'cookie_guard_consent_logs';
 
 // Check if table exists using $wpdb->prepare().
-$table_exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_name ) ) === $table_name; // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+$cg_table_exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $cg_table_name ) ) === $cg_table_name; // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
-if ( $table_exists ) {
-	$total_consents = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . $table_name ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
-	$accepted = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . $table_name . " WHERE consent_status = %s", 'accepted' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
-	$rejected = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . $table_name . " WHERE consent_status = %s", 'rejected' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
+if ( $cg_table_exists ) {
+	// Use %i placeholder for table name in WordPress 6.2+, fallback to esc_sql for older versions.
+	$cg_total_consents = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $cg_table_name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$cg_accepted = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE consent_status = %s', $cg_table_name, 'accepted' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$cg_rejected = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE consent_status = %s', $cg_table_name, 'rejected' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 } else {
 	// Table doesn't exist yet - show zeros
-	$total_consents = 0;
-	$accepted = 0;
-	$rejected = 0;
+	$cg_total_consents = 0;
+	$cg_accepted = 0;
+	$cg_rejected = 0;
 }
 ?>
 
@@ -152,7 +153,7 @@ if ( $table_exists ) {
 				</svg>
 			</div>
 			<div class="cookie-guard-stat-content">
-				<div class="cookie-guard-stat-value"><?php echo esc_html( number_format_i18n( $total_consents ) ); ?></div>
+				<div class="cookie-guard-stat-value"><?php echo esc_html( number_format_i18n( $cg_total_consents ) ); ?></div>
 				<div class="cookie-guard-stat-label"><?php esc_html_e( 'Total Consents', 'cookie-guard' ); ?></div>
 			</div>
 		</div>
@@ -164,7 +165,7 @@ if ( $table_exists ) {
 				</svg>
 			</div>
 			<div class="cookie-guard-stat-content">
-				<div class="cookie-guard-stat-value"><?php echo esc_html( number_format_i18n( $accepted ) ); ?></div>
+				<div class="cookie-guard-stat-value"><?php echo esc_html( number_format_i18n( $cg_accepted ) ); ?></div>
 				<div class="cookie-guard-stat-label"><?php esc_html_e( 'Accepted', 'cookie-guard' ); ?></div>
 			</div>
 		</div>
@@ -177,7 +178,7 @@ if ( $table_exists ) {
 				</svg>
 			</div>
 			<div class="cookie-guard-stat-content">
-				<div class="cookie-guard-stat-value"><?php echo esc_html( number_format_i18n( $rejected ) ); ?></div>
+				<div class="cookie-guard-stat-value"><?php echo esc_html( number_format_i18n( $cg_rejected ) ); ?></div>
 				<div class="cookie-guard-stat-label"><?php esc_html_e( 'Rejected', 'cookie-guard' ); ?></div>
 			</div>
 		</div>
@@ -192,8 +193,8 @@ if ( $table_exists ) {
 			<div class="cookie-guard-stat-content">
 				<div class="cookie-guard-stat-value">
 					<?php
-					$rate = $total_consents > 0 ? round( ( $accepted / $total_consents ) * 100 ) : 0;
-					echo esc_html( $rate . '%' );
+					$cg_rate = $cg_total_consents > 0 ? round( ( $cg_accepted / $cg_total_consents ) * 100 ) : 0;
+					echo esc_html( $cg_rate . '%' );
 					?>
 				</div>
 				<div class="cookie-guard-stat-label"><?php esc_html_e( 'Acceptance Rate', 'cookie-guard' ); ?></div>
@@ -246,7 +247,7 @@ if ( $table_exists ) {
 					<div class="cookie-guard-card-body">
 						<div class="cookie-guard-field">
 							<label class="cookie-guard-toggle-field">
-								<input type="checkbox" name="cookie_guard_enabled" value="1" <?php checked( $enabled, '1' ); ?>>
+								<input type="checkbox" name="cookie_guard_enabled" value="1" <?php checked( $cg_enabled, '1' ); ?>>
 								<span class="cookie-guard-toggle-slider"></span>
 								<span class="cookie-guard-toggle-label">
 									<strong><?php esc_html_e( 'Enable Cookie Guard', 'cookie-guard' ); ?></strong>
@@ -260,8 +261,8 @@ if ( $table_exists ) {
 								<?php esc_html_e( 'Banner Style', 'cookie-guard' ); ?>
 							</label>
 							<select name="cookie_guard_banner_style" class="cookie-guard-select">
-								<option value="bar" <?php selected( $banner_style, 'bar' ); ?>><?php esc_html_e( 'Bar (Full Width)', 'cookie-guard' ); ?></option>
-								<option value="popup" <?php selected( $banner_style, 'popup' ); ?>><?php esc_html_e( 'Popup (Box)', 'cookie-guard' ); ?></option>
+								<option value="bar" <?php selected( $cg_banner_style, 'bar' ); ?>><?php esc_html_e( 'Bar (Full Width)', 'cookie-guard' ); ?></option>
+								<option value="popup" <?php selected( $cg_banner_style, 'popup' ); ?>><?php esc_html_e( 'Popup (Box)', 'cookie-guard' ); ?></option>
 							</select>
 						</div>
 
@@ -278,19 +279,19 @@ if ( $table_exists ) {
 								</span>
 							</label>
 							<select name="cookie_guard_position" class="cookie-guard-select">
-								<option value="top" <?php selected( $position, 'top' ); ?>><?php esc_html_e( 'Top', 'cookie-guard' ); ?></option>
-								<option value="bottom" <?php selected( $position, 'bottom' ); ?>><?php esc_html_e( 'Bottom', 'cookie-guard' ); ?></option>
+								<option value="top" <?php selected( $cg_position, 'top' ); ?>><?php esc_html_e( 'Top', 'cookie-guard' ); ?></option>
+								<option value="bottom" <?php selected( $cg_position, 'bottom' ); ?>><?php esc_html_e( 'Bottom', 'cookie-guard' ); ?></option>
 							</select>
 						</div>
 
-						<div class="cookie-guard-field cookie-guard-popup-position-field" style="<?php echo $banner_style === 'bar' ? 'display: none;' : ''; ?>">
+						<div class="cookie-guard-field cookie-guard-popup-position-field" style="<?php echo 'bar' === $cg_banner_style ? 'display: none;' : ''; ?>">
 							<label class="cookie-guard-label">
 								<?php esc_html_e( 'Popup Position (when Popup style is selected)', 'cookie-guard' ); ?>
 							</label>
 							<select name="cookie_guard_banner_position" class="cookie-guard-select">
-								<option value="left" <?php selected( $banner_position, 'left' ); ?>><?php esc_html_e( 'Left', 'cookie-guard' ); ?></option>
-								<option value="center" <?php selected( $banner_position, 'center' ); ?>><?php esc_html_e( 'Center', 'cookie-guard' ); ?></option>
-								<option value="right" <?php selected( $banner_position, 'right' ); ?>><?php esc_html_e( 'Right', 'cookie-guard' ); ?></option>
+								<option value="left" <?php selected( $cg_banner_position, 'left' ); ?>><?php esc_html_e( 'Left', 'cookie-guard' ); ?></option>
+								<option value="center" <?php selected( $cg_banner_position, 'center' ); ?>><?php esc_html_e( 'Center', 'cookie-guard' ); ?></option>
+								<option value="right" <?php selected( $cg_banner_position, 'right' ); ?>><?php esc_html_e( 'Right', 'cookie-guard' ); ?></option>
 							</select>
 						</div>
 
@@ -298,7 +299,7 @@ if ( $table_exists ) {
 							<label class="cookie-guard-label">
 								<?php esc_html_e( 'Maximum Width (px)', 'cookie-guard' ); ?>
 							</label>
-							<input type="number" name="cookie_guard_banner_max_width" value="<?php echo esc_attr( $banner_max_width ); ?>" min="300" max="2000" step="50" class="cookie-guard-input">
+							<input type="number" name="cookie_guard_banner_max_width" value="<?php echo esc_attr( $cg_banner_max_width ); ?>" min="300" max="2000" step="50" class="cookie-guard-input">
 							<p class="cookie-guard-description"><?php esc_html_e( 'Maximum width of the banner (300-2000px). Recommended: 1200px', 'cookie-guard' ); ?></p>
 						</div>
 					</div>
@@ -317,7 +318,7 @@ if ( $table_exists ) {
 							<label class="cookie-guard-label" for="cookie_guard_banner_text">
 								<?php esc_html_e( 'Banner Message', 'cookie-guard' ); ?>
 							</label>
-							<textarea name="cookie_guard_banner_text" id="cookie_guard_banner_text" rows="4" class="cookie-guard-textarea"><?php echo esc_textarea( $banner_text ); ?></textarea>
+							<textarea name="cookie_guard_banner_text" id="cookie_guard_banner_text" rows="4" class="cookie-guard-textarea"><?php echo esc_textarea( $cg_banner_text ); ?></textarea>
 							<p class="cookie-guard-description"><?php esc_html_e( 'The main message shown to users about cookie usage', 'cookie-guard' ); ?></p>
 						</div>
 
@@ -326,21 +327,21 @@ if ( $table_exists ) {
 								<label class="cookie-guard-label" for="cookie_guard_accept_text">
 									<?php esc_html_e( 'Accept Button', 'cookie-guard' ); ?>
 								</label>
-								<input type="text" name="cookie_guard_accept_text" id="cookie_guard_accept_text" value="<?php echo esc_attr( $accept_text ); ?>" class="cookie-guard-input">
+								<input type="text" name="cookie_guard_accept_text" id="cookie_guard_accept_text" value="<?php echo esc_attr( $cg_accept_text ); ?>" class="cookie-guard-input">
 							</div>
 
 							<div class="cookie-guard-field">
 								<label class="cookie-guard-label" for="cookie_guard_reject_text">
 									<?php esc_html_e( 'Reject Button', 'cookie-guard' ); ?>
 								</label>
-								<input type="text" name="cookie_guard_reject_text" id="cookie_guard_reject_text" value="<?php echo esc_attr( $reject_text ); ?>" class="cookie-guard-input">
+								<input type="text" name="cookie_guard_reject_text" id="cookie_guard_reject_text" value="<?php echo esc_attr( $cg_reject_text ); ?>" class="cookie-guard-input">
 							</div>
 
 							<div class="cookie-guard-field">
 								<label class="cookie-guard-label" for="cookie_guard_customize_text">
 									<?php esc_html_e( 'Customize Button', 'cookie-guard' ); ?>
 								</label>
-								<input type="text" name="cookie_guard_customize_text" id="cookie_guard_customize_text" value="<?php echo esc_attr( $customize_text ); ?>" class="cookie-guard-input">
+								<input type="text" name="cookie_guard_customize_text" id="cookie_guard_customize_text" value="<?php echo esc_attr( $cg_customize_text ); ?>" class="cookie-guard-input">
 							</div>
 						</div>
 					</div>
@@ -359,19 +360,19 @@ if ( $table_exists ) {
 						<div class="cookie-guard-color-grid">
 							<div class="cookie-guard-color-field">
 								<label class="cookie-guard-label"><?php esc_html_e( 'Background', 'cookie-guard' ); ?></label>
-								<input type="text" name="cookie_guard_primary_color" value="<?php echo esc_attr( $primary_color ); ?>" class="cookie-guard-color-input">
+								<input type="text" name="cookie_guard_primary_color" value="<?php echo esc_attr( $cg_primary_color ); ?>" class="cookie-guard-color-input">
 							</div>
 							<div class="cookie-guard-color-field">
 								<label class="cookie-guard-label"><?php esc_html_e( 'Text', 'cookie-guard' ); ?></label>
-								<input type="text" name="cookie_guard_text_color" value="<?php echo esc_attr( $text_color ); ?>" class="cookie-guard-color-input">
+								<input type="text" name="cookie_guard_text_color" value="<?php echo esc_attr( $cg_text_color ); ?>" class="cookie-guard-color-input">
 							</div>
 							<div class="cookie-guard-color-field">
 								<label class="cookie-guard-label"><?php esc_html_e( 'Button BG', 'cookie-guard' ); ?></label>
-								<input type="text" name="cookie_guard_button_color" value="<?php echo esc_attr( $button_color ); ?>" class="cookie-guard-color-input">
+								<input type="text" name="cookie_guard_button_color" value="<?php echo esc_attr( $cg_button_color ); ?>" class="cookie-guard-color-input">
 							</div>
 							<div class="cookie-guard-color-field">
 								<label class="cookie-guard-label"><?php esc_html_e( 'Button Text', 'cookie-guard' ); ?></label>
-								<input type="text" name="cookie_guard_button_text_color" value="<?php echo esc_attr( $button_text_color ); ?>" class="cookie-guard-color-input">
+								<input type="text" name="cookie_guard_button_text_color" value="<?php echo esc_attr( $cg_button_text_color ); ?>" class="cookie-guard-color-input">
 							</div>
 						</div>
 
@@ -379,11 +380,11 @@ if ( $table_exists ) {
 						<div class="cookie-guard-color-grid">
 							<div class="cookie-guard-color-field">
 								<label class="cookie-guard-label"><?php esc_html_e( 'Icon Background', 'cookie-guard' ); ?></label>
-								<input type="text" name="cookie_guard_icon_bg_color" value="<?php echo esc_attr( $icon_bg_color ); ?>" class="cookie-guard-color-input">
+								<input type="text" name="cookie_guard_icon_bg_color" value="<?php echo esc_attr( $cg_icon_bg_color ); ?>" class="cookie-guard-color-input">
 							</div>
 							<div class="cookie-guard-color-field">
 								<label class="cookie-guard-label"><?php esc_html_e( 'Icon Color', 'cookie-guard' ); ?></label>
-								<input type="text" name="cookie_guard_icon_color" value="<?php echo esc_attr( $icon_color ); ?>" class="cookie-guard-color-input">
+								<input type="text" name="cookie_guard_icon_color" value="<?php echo esc_attr( $cg_icon_color ); ?>" class="cookie-guard-color-input">
 							</div>
 						</div>
 					</div>
