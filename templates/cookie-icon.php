@@ -13,9 +13,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Local template variables.
+// Local template variables - not globals.
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 $cg_icon_bg_color = get_option( 'cookie_guard_icon_bg_color', '#4CAF50' );
 $cg_icon_color = get_option( 'cookie_guard_icon_color', '#ffffff' );
+// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 ?>
 
 <div class="cookie-guard-icon" style="background-color: <?php echo esc_attr( $cg_icon_bg_color ); ?>;">

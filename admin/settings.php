@@ -71,7 +71,8 @@ if ( isset( $_POST['cookie_guard_save_settings'] ) && check_admin_referer( 'cook
 	</div>';
 }
 
-// Get current values. phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Local template variables.
+// Get current values - These are local template variables, not globals.
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 $cg_enabled              = get_option( 'cookie_guard_enabled', '1' );
 $cg_position             = get_option( 'cookie_guard_position', 'bottom' );
 $cg_banner_style         = get_option( 'cookie_guard_banner_style', 'bar' );
@@ -96,16 +97,21 @@ $cg_table_name = $wpdb->prefix . 'cookie_guard_consent_logs';
 $cg_table_exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $cg_table_name ) ) === $cg_table_name; // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 if ( $cg_table_exists ) {
-	// Use %i placeholder for table name in WordPress 6.2+, fallback to esc_sql for older versions.
-	$cg_total_consents = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $cg_table_name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-	$cg_accepted = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE consent_status = %s', $cg_table_name, 'accepted' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-	$cg_rejected = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE consent_status = %s', $cg_table_name, 'rejected' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	// Use $wpdb->prefix directly for WordPress 5.0+ compatibility.
+	// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	$cg_total_consents = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}cookie_guard_consent_logs" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$cg_accepted = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}cookie_guard_consent_logs WHERE consent_status = %s", 'accepted' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$cg_rejected = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}cookie_guard_consent_logs WHERE consent_status = %s", 'rejected' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 } else {
 	// Table doesn't exist yet - show zeros
 	$cg_total_consents = 0;
 	$cg_accepted = 0;
 	$cg_rejected = 0;
 }
+
+$cg_rate = $cg_total_consents > 0 ? round( ( $cg_accepted / $cg_total_consents ) * 100 ) : 0;
+// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 ?>
 
 <div class="cookie-guard-modern-wrapper">
@@ -191,12 +197,7 @@ if ( $cg_table_exists ) {
 				</svg>
 			</div>
 			<div class="cookie-guard-stat-content">
-				<div class="cookie-guard-stat-value">
-					<?php
-					$cg_rate = $cg_total_consents > 0 ? round( ( $cg_accepted / $cg_total_consents ) * 100 ) : 0;
-					echo esc_html( $cg_rate . '%' );
-					?>
-				</div>
+				<div class="cookie-guard-stat-value"><?php echo esc_html( $cg_rate . '%' ); ?></div>
 				<div class="cookie-guard-stat-label"><?php esc_html_e( 'Acceptance Rate', 'cookie-guard' ); ?></div>
 			</div>
 		</div>

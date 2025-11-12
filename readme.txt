@@ -4,7 +4,7 @@ Tags: gdpr, cookie consent, privacy, cookie banner, compliance
 Requires at least: 5.0
 Tested up to: 6.8
 Requires PHP: 7.2
-Stable tag: 1.0.7
+Stable tag: 1.0.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -136,6 +136,10 @@ Use the shortcode `[cookie_guard_settings]` anywhere on your site to display a b
 6. Color customization options
 
 == Changelog ==
+
+= 1.0.8 =
+* Fixed: Variable naming errors
+* Fixed: No SQL compatibility errors.
 
 = 1.0.7 =
 * Removed: Custom script pattern feature (security requirement for WordPress.org)

@@ -17,46 +17,58 @@ if ( ! current_user_can( 'manage_options' ) ) {
 }
 
 global $wpdb;
+
+// Local template variables - not globals.
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 $cg_table_name = $wpdb->prefix . 'cookie_guard_consent_logs';
 
 // Check if table exists using $wpdb->prepare().
 $cg_table_exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $cg_table_name ) ) === $cg_table_name; // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 if ( $cg_table_exists ) {
-	// Pagination - phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Local template variables.
+	// Pagination.
 	$cg_per_page = 20;
 	$cg_current_page = isset( $_GET['paged'] ) ? max( 1, intval( $_GET['paged'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	$cg_offset = ( $cg_current_page - 1 ) * $cg_per_page;
 
-	// Get total count - Use %i for table name (WordPress 6.2+).
-	$cg_total_items = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $cg_table_name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	// Use $wpdb->prefix directly for WordPress 5.0+ compatibility.
+	// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	$cg_total_items = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}cookie_guard_consent_logs" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 	$cg_total_pages = ceil( $cg_total_items / $cg_per_page );
 
-	// Get logs using $wpdb->prepare() with %i for table name.
+	// Get logs using $wpdb->prepare() with table name as string literal.
 	$cg_logs = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$wpdb->prepare(
-			'SELECT * FROM %i ORDER BY timestamp DESC LIMIT %d OFFSET %d',
-			$cg_table_name,
+			"SELECT * FROM {$wpdb->prefix}cookie_guard_consent_logs ORDER BY timestamp DESC LIMIT %d OFFSET %d",
 			$cg_per_page,
 			$cg_offset
 		)
 	);
 
-	$cg_total_consents = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $cg_table_name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-	$cg_accepted = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE consent_status = %s', $cg_table_name, 'accepted' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-	$cg_rejected = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE consent_status = %s', $cg_table_name, 'rejected' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$cg_total_consents = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}cookie_guard_consent_logs" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$cg_accepted = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}cookie_guard_consent_logs WHERE consent_status = %s", 'accepted' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$cg_rejected = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}cookie_guard_consent_logs WHERE consent_status = %s", 'rejected' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 } else {
 	// Table doesn't exist yet
 	$cg_total_items = 0;
 	$cg_total_pages = 0;
 	$cg_logs = array();
+	$cg_total_consents = 0;
+	$cg_accepted = 0;
+	$cg_rejected = 0;
 }
+
+$cg_rate = $cg_total_consents > 0 ? round( ( $cg_accepted / $cg_total_consents ) * 100 ) : 0;
+// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 
 // Export functionality.
 if ( isset( $_GET['export'] ) && check_admin_referer( 'cookie_guard_export' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-	$cg_all_logs = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i ORDER BY timestamp DESC', $cg_table_name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	$cg_all_logs = $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}cookie_guard_consent_logs ORDER BY timestamp DESC" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 	header( 'Content-Type: text/csv' );
 	header( 'Content-Disposition: attachment; filename="cookie-consent-logs-' . gmdate( 'Y-m-d' ) . '.csv"' );
@@ -79,6 +91,7 @@ if ( isset( $_GET['export'] ) && check_admin_referer( 'cookie_guard_export' ) ) 
 	}
 
 	fclose( $cg_output ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+	// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 	exit;
 }
 ?>
@@ -136,18 +149,11 @@ if ( isset( $_GET['export'] ) && check_admin_referer( 'cookie_guard_export' ) ) 
 				</svg>
 			</div>
 			<div class="cookie-guard-stat-content">
-				<div class="cookie-guard-stat-value">
-					<?php
-					$cg_rate = $cg_total_consents > 0 ? round( ( $cg_accepted / $cg_total_consents ) * 100 ) : 0;
-					echo esc_html( $cg_rate . '%' );
-					?>
-				</div>
+				<div class="cookie-guard-stat-value"><?php echo esc_html( $cg_rate . '%' ); ?></div>
 				<div class="cookie-guard-stat-label"><?php esc_html_e( 'Acceptance Rate', 'cookie-guard' ); ?></div>
 			</div>
 		</div>
 	</div>
-
-	
 
 	<table class="wp-list-table widefat fixed striped cookie-guard-logs-table">
 		<thead>
@@ -168,7 +174,10 @@ if ( isset( $_GET['export'] ) && check_admin_referer( 'cookie_guard_export' ) ) 
 					</td>
 				</tr>
 			<?php else : ?>
-				<?php foreach ( $cg_logs as $cg_log ) : ?>
+				<?php
+				// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+				foreach ( $cg_logs as $cg_log ) :
+					?>
 					<tr>
 						<td><?php echo esc_html( $cg_log->id ); ?></td>
 						<td>
@@ -203,7 +212,10 @@ if ( isset( $_GET['export'] ) && check_admin_referer( 'cookie_guard_export' ) ) 
 						</td>
 						<td><?php echo esc_html( $cg_log->timestamp ); ?></td>
 					</tr>
-				<?php endforeach; ?>
+					<?php
+				endforeach;
+				// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+				?>
 			<?php endif; ?>
 		</tbody>
 	</table>
