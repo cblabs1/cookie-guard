@@ -3,7 +3,7 @@
  * Plugin Name: Cookie Guard
  * Plugin URI: https://uxdesignexperts.com/cookie-guard
  * Description: Complete GDPR and cookie compliance solution with customizable consent banner, smart script blocking, and consent logging. Compatible with all major page builders.
- * Version: 1.0.6
+ * Version: 1.0.7
  * Requires at least: 5.0
  * Tested up to: 6.8
  * Requires PHP: 7.2
@@ -36,7 +36,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Define plugin constants.
-define( 'COOKIE_GUARD_VERSION', '1.0.6' );
+define( 'COOKIE_GUARD_VERSION', '1.0.7' );
 define( 'COOKIE_GUARD_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'COOKIE_GUARD_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'COOKIE_GUARD_PLUGIN_FILE', __FILE__ );

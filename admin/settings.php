@@ -3,7 +3,7 @@
  * Modern Admin Settings Page
  *
  * @package Cookie_Guard
- * @since 1.0.0
+ * @since 1.0.7
  */
 
 // Exit if accessed directly.
@@ -63,10 +63,6 @@ if ( isset( $_POST['cookie_guard_save_settings'] ) && check_admin_referer( 'cook
 		update_option( 'cookie_guard_icon_color', sanitize_hex_color( wp_unslash( $_POST['cookie_guard_icon_color'] ) ) );
 	}
 
-	if ( isset( $_POST['cookie_guard_custom_scripts'] ) ) {
-		update_option( 'cookie_guard_custom_scripts', wp_kses_post( wp_unslash( $_POST['cookie_guard_custom_scripts'] ) ) );
-	}
-
 	echo '<div class="cookie-guard-notice cookie-guard-notice-success">
 		<svg width="20" height="20" viewBox="0 0 20 20" fill="none">
 			<path d="M10 0C4.48 0 0 4.48 0 10s4.48 10 10 10 10-4.48 10-10S15.52 0 10 0zm-2 15l-5-5 1.41-1.41L8 12.17l7.59-7.59L17 6l-9 9z" fill="currentColor"/>
@@ -91,7 +87,6 @@ $button_color         = get_option( 'cookie_guard_button_color', '#4CAF50' );
 $button_text_color    = get_option( 'cookie_guard_button_text_color', '#ffffff' );
 $icon_bg_color        = get_option( 'cookie_guard_icon_bg_color', '#4CAF50' );
 $icon_color           = get_option( 'cookie_guard_icon_color', '#ffffff' );
-$custom_scripts       = get_option( 'cookie_guard_custom_scripts', '' );
 
 // Get stats.
 global $wpdb;
@@ -236,13 +231,6 @@ if ( $table_exists ) {
 					<path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path>
 				</svg>
 				<?php esc_html_e( 'Colors', 'cookie-guard' ); ?>
-			</button>
-			<button type="button" class="cookie-guard-tab" data-tab="scripts">
-				<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-					<polyline points="16 18 22 12 16 6"></polyline>
-					<polyline points="8 6 2 12 8 18"></polyline>
-				</svg>
-				<?php esc_html_e( 'Script Blocker', 'cookie-guard' ); ?>
 			</button>
 		</div>
 
@@ -396,76 +384,6 @@ if ( $table_exists ) {
 							<div class="cookie-guard-color-field">
 								<label class="cookie-guard-label"><?php esc_html_e( 'Icon Color', 'cookie-guard' ); ?></label>
 								<input type="text" name="cookie_guard_icon_color" value="<?php echo esc_attr( $icon_color ); ?>" class="cookie-guard-color-input">
-							</div>
-						</div>
-					</div>
-				</div>
-			</div>
-
-			<!-- Script Blocker -->
-			<div class="cookie-guard-tab-panel" data-panel="scripts">
-				<div class="cookie-guard-card">
-					<div class="cookie-guard-card-header">
-						<h2><?php esc_html_e( 'Custom Script Patterns', 'cookie-guard' ); ?></h2>
-						<p><?php esc_html_e( 'Add custom scripts to block until user consent.', 'cookie-guard' ); ?></p>
-					</div>
-					<div class="cookie-guard-card-body">
-						<div class="cookie-guard-info-box">
-							<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-								<circle cx="12" cy="12" r="10"></circle>
-								<line x1="12" y1="16" x2="12" y2="12"></line>
-								<line x1="12" y1="8" x2="12.01" y2="8"></line>
-							</svg>
-							<div>
-								<strong><?php esc_html_e( 'JSON Format Required', 'cookie-guard' ); ?></strong>
-								<p><?php esc_html_e( 'Add script patterns in JSON array format. Each entry must have a "pattern" and "category".', 'cookie-guard' ); ?></p>
-							</div>
-						</div>
-
-						<div class="cookie-guard-field">
-							<label class="cookie-guard-label"><?php esc_html_e( 'Custom Scripts', 'cookie-guard' ); ?></label>
-							<textarea name="cookie_guard_custom_scripts" id="cookie_guard_custom_scripts" rows="12" class="cookie-guard-code"><?php echo esc_textarea( $custom_scripts ); ?></textarea>
-						</div>
-
-						<div class="cookie-guard-code-example">
-							<strong><?php esc_html_e( 'Example:', 'cookie-guard' ); ?></strong>
-							<pre>[
-  {"pattern": "google-analytics", "category": "analytics"},
-  {"pattern": "facebook.net", "category": "marketing"},
-  {"pattern": "hotjar", "category": "analytics"}
-]</pre>
-							<p class="cookie-guard-description">
-								<?php esc_html_e( 'Categories: necessary, functional, analytics, marketing', 'cookie-guard' ); ?>
-							</p>
-						</div>
-
-						<div class="cookie-guard-feature-list">
-							<div class="cookie-guard-feature-item">
-								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-									<polyline points="20 6 9 17 4 12"></polyline>
-								</svg>
-								<div>
-									<strong><?php esc_html_e( 'Tier 1: Whitelist', 'cookie-guard' ); ?></strong>
-									<p><?php esc_html_e( 'WordPress core, page builders, and essential plugins are never blocked', 'cookie-guard' ); ?></p>
-								</div>
-							</div>
-							<div class="cookie-guard-feature-item">
-								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-									<polyline points="20 6 9 17 4 12"></polyline>
-								</svg>
-								<div>
-									<strong><?php esc_html_e( 'Tier 2: Auto-Detection', 'cookie-guard' ); ?></strong>
-									<p><?php esc_html_e( 'Google Analytics, Facebook Pixel, and other tracking scripts automatically blocked', 'cookie-guard' ); ?></p>
-								</div>
-							</div>
-							<div class="cookie-guard-feature-item">
-								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-									<polyline points="20 6 9 17 4 12"></polyline>
-								</svg>
-								<div>
-									<strong><?php esc_html_e( 'Tier 3: Custom Patterns', 'cookie-guard' ); ?></strong>
-									<p><?php esc_html_e( 'Your custom script patterns defined above', 'cookie-guard' ); ?></p>
-								</div>
 							</div>
 						</div>
 					</div>

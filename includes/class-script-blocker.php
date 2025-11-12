@@ -3,7 +3,7 @@
  * Cookie Guard Script Blocker
  *
  * @package Cookie_Guard
- * @since 1.0.0
+ * @since 1.0.7
  */
 
 // Exit if accessed directly.
@@ -210,12 +210,6 @@ class Cookie_Guard_Script_Blocker {
 			return $this->block_script( $full_tag, 'marketing' );
 		}
 
-		// CUSTOM SCRIPTS CHECK - Priority 3.
-		$category = $this->get_script_category( $script_content );
-		if ( $category && 'necessary' !== $category ) {
-			return $this->block_script( $full_tag, $category );
-		}
-
 		// Default: allow.
 		return $full_tag;
 	}
@@ -241,12 +235,6 @@ class Cookie_Guard_Script_Blocker {
 		// TRACKING PATTERN CHECK - Priority 2.
 		if ( $this->contains_tracking( $src ) ) {
 			return $this->block_script( $full_tag, 'marketing' );
-		}
-
-		// CUSTOM SCRIPTS CHECK - Priority 3.
-		$category = $this->get_script_category( $src );
-		if ( $category && 'necessary' !== $category ) {
-			return $this->block_script( $full_tag, $category );
 		}
 
 		// Default: allow.
@@ -282,38 +270,6 @@ class Cookie_Guard_Script_Blocker {
 				return true;
 			}
 		}
-		return false;
-	}
-
-	/**
-	 * Get script category from custom scripts settings
-	 *
-	 * @since 1.0.0
-	 * @param string $script Script content or URL.
-	 * @return string|false Category name or false.
-	 */
-	private function get_script_category( $script ) {
-		$custom_scripts = get_option( 'cookie_guard_custom_scripts', '' );
-		if ( empty( $custom_scripts ) ) {
-			return false;
-		}
-
-		$scripts = json_decode( $custom_scripts, true );
-		if ( ! is_array( $scripts ) ) {
-			return false;
-		}
-
-		foreach ( $scripts as $custom_script ) {
-			if ( empty( $custom_script['pattern'] ) || empty( $custom_script['category'] ) ) {
-				continue;
-			}
-
-			$pattern = $custom_script['pattern'];
-			if ( stripos( $script, $pattern ) !== false ) {
-				return $custom_script['category'];
-			}
-		}
-
 		return false;
 	}
 

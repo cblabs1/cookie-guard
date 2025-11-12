@@ -1,10 +1,10 @@
 === Cookie Guard ===
-Contributors: uxdesignexperts
+Contributors: uxdexperts
 Tags: gdpr, cookie consent, privacy, cookie banner, compliance
 Requires at least: 5.0
 Tested up to: 6.8
 Requires PHP: 7.2
-Stable tag: 1.0.6
+Stable tag: 1.0.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -136,6 +136,12 @@ Use the shortcode `[cookie_guard_settings]` anywhere on your site to display a b
 6. Color customization options
 
 == Changelog ==
+
+= 1.0.7 =
+* Removed: Custom script pattern feature (security requirement for WordPress.org)
+* Enhanced: Improved automatic tracking script detection
+* Fixed: Contributors username in readme.txt
+* Note: The plugin still automatically blocks common tracking scripts like Google Analytics, Facebook Pixel, etc.
 
 = 1.0.6 =
 * Fixed: All WordPress Coding Standards compliance issues for repository submission
